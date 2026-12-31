@@ -106,6 +106,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @media (prefers-reduced-motion: no-preference) { .live-btn .pulse { animation: pulse 1.6s infinite; } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); } 70% { box-shadow: 0 0 0 7px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
 .live-btn:hover { background: var(--red-ink); }
+@media (max-width: 699px) { /* phones: the sections get their own row, or they have no room and LIVE is pushed off the screen */
+  .masthead .wrap { flex-wrap: wrap; gap: 0 12px; }
+  .masthead .brand, .masthead .tools { min-height: 60px; align-items: center; }
+  .masthead .tools { flex: 1 1 170px; min-width: 0; }
+  .masthead .search { flex: 1; width: auto; min-width: 0; }
+  .masthead .nav { order: 1; flex: 0 0 100%; min-height: 42px; }
+}
 
 /* ---------- Region bar (sticky) ---------- */
 .regionbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--rule); }
