@@ -3,7 +3,7 @@
 /**
  * Lajme Shqip — news aggregator.
  *
- *   node aggregator/index.js            # runs only when it is 06:00 in London (or UPDATE_HOUR=any / FORCE=true)
+ *   node aggregator/index.js            # runs once a day, from 06:00 in London (or UPDATE_HOUR=any / FORCE=true)
  *   node aggregator/index.js --force    # run now
  *   node aggregator/index.js --seed     # also merge docs/data/seed-news.json (first-time content)
  *   node aggregator/index.js --offline  # skip network (tests / seeding)
@@ -61,14 +61,18 @@ function log(...args) { console.log(new Date().toISOString().slice(11, 19), ...a
 
 // ---------------------------------------------------------------------------------------------
 // 1. Schedule gate — GitHub's cron only speaks UTC, so the workflow fires at 05:00 and 06:00 UTC and
-//    this check picks the run that is 06:00 in London (BST in summer, GMT in winter).
+//    this check picks the first run at or after 06:00 in London (BST in summer, GMT in winter).
+//    GitHub can start scheduled runs hours late, so a late run still counts if today's update is missing.
 // ---------------------------------------------------------------------------------------------
-function shouldRunNow() {
+function shouldRunNow(now = new Date(), lastUpdate = loadJson(NEWS_FILE, {}).generatedAt) {
   if (FORCE) return true;
   if (CONFIG.updateHour === 'any') return true;
-  const london = u.londonNow();
-  const ok = london.hour === Number(CONFIG.updateHour);
-  if (!ok) log(`It is ${london.label} in London — not ${CONFIG.updateHour}:00. Skipping (use --force to run anyway).`);
+  const london = u.londonNow(now);
+  const last = lastUpdate ? u.londonNow(new Date(lastUpdate)) : null;
+  const day = (l) => l.label.slice(0, 10);
+  const done = Boolean(last) && day(last) === day(london) && last.hour >= Number(CONFIG.updateHour);
+  const ok = london.hour >= Number(CONFIG.updateHour) && !done;
+  if (!ok) log(`It is ${london.label} in London — ${done ? 'already updated today' : `not ${CONFIG.updateHour}:00 yet`}. Skipping (use --force to run anyway).`);
   return ok;
 }
 
@@ -419,4 +423,6 @@ async function main() {
   log('Counts:', JSON.stringify(counts));
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+if (require.main === module) main().catch((error) => { console.error(error); process.exitCode = 1; });
+
+module.exports = { shouldRunNow };
